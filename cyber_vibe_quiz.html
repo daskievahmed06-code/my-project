@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber-Vibe: Викторина Трендов | Проект 1 курс</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --accent: #00f2fe;
+            --accent-hover: #4facfe;
+            --text: #c9d1d9;
+            --correct: #2ea043;
+            --wrong: #f85149;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 242, 254, 0.15);
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid #30363d;
+        }
+        h1 {
+            background: linear-gradient(90deg, #00f2fe, #4facfe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            color: #8b949e;
+            background: #0d1117;
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+        .question {
+            font-size: 1.25em;
+            margin-bottom: 25px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        button {
+            background-color: #21262d;
+            color: var(--text);
+            border: 1px solid #30363d;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        button:hover:not(:disabled) {
+            border-color: var(--accent);
+            background-color: #282e36;
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            cursor: default;
+        }
+        .correct {
+            background-color: var(--correct) !important;
+            color: white !important;
+            border-color: var(--correct) !important;
+        }
+        .wrong {
+            background-color: var(--wrong) !important;
+            color: white !important;
+            border-color: var(--wrong) !important;
+        }
+        .hidden {
+            display: none;
+        }
+        .start-btn, .restart-btn {
+            background: linear-gradient(90deg, #00f2fe, #4facfe);
+            color: #0d1117;
+            font-weight: bold;
+            border: none;
+            margin-top: 15px;
+            width: 100%;
+        }
+        .rank {
+            font-size: 1.4em;
+            color: var(--accent);
+            margin: 15px 0;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⚡ Cyber-Vibe Quiz</h1>
+    <p id="subtitle">Проверь свой уровень шарящего в IT и трендах</p>
+
+    <div id="start-screen">
+        <p style="font-size: 0.95em; color: #8b949e; margin-bottom: 25px;">
+            Алгоритм случайным образом перемешивает вопросы, начисляет очки за комбо-серии и определяет твой ранг.
+        </p>
+        <button class="start-btn" onclick="startGame()">Начать игру</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <div class="stats">
+            <span id="q-counter">Вопрос: 1/5</span>
+            <span id="streak-counter">🔥 Серия: 0</span>
+            <span id="score-counter">Очки: 0</span>
+        </div>
+        <div class="question" id="question-text">Текст вопроса</div>
+        <div class="options" id="options-box"></div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2>Игра окончена!</h2>
+        <p id="final-score" style="font-size: 1.2em;">Твой счёт: 0</p>
+        <div class="rank" id="rank-title">Ранг: Новичок</div>
+        <button class="restart-btn" onclick="startGame()">Сыграть ещё раз</button>
+    </div>
+</div>
+
+<script>
+    // База вопросов (структура данных: массив объектов)
+    const questionsDB = [
+        {
+            q: "Какой язык программирования чаще всего используют для создания нейросетей и ИИ?",
+            options: ["Python", "HTML", "Pascal", "1C"],
+            answer: 0
+        },
+        {
+            q: "Что в IT-сленге означает слово «баг» (bug)?",
+            options: ["Новый крутой алгоритм", "Ошибка в коде программы", "Вирус-вымогатель", "Быстрый интернет"],
+            answer: 1
+        },
+        {
+            q: "Как называется популярный движок для создания 3D-игр (на нём сделаны Fortnite и S.T.A.L.K.E.R. 2)?",
+            options: ["Photoshop", "Unreal Engine", "Excel", "Blender"],
+            answer: 1
+        },
+        {
+            q: "Что такое «дедлайн» (deadline) у программистов?",
+            options: ["Крайний срок сдачи проекта", "Выключение компьютера", "Бесконечный цикл", "Удаление базы данных"],
+            answer: 0
+        },
+        {
+            q: "Какая структура данных работает по принципу «первым пришёл — последним ушёл» (как стопка тарелок)?",
+            options: ["Очередь (Queue)", "Массив (Array)", "Стек (Stack)", "Дерево (Tree)"],
+            answer: 2
+        },
+        {
+            q: "Что означает аббревиатура ИИ (AI)?",
+            options: ["Интернет-информация", "Искусственный интеллект", "Информационный интерфейс", "Индекс алгоритма"],
+            answer: 1
+        }
+    ];
+
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let streak = 0;
+
+    // Алгоритм перемешивания Фишера-Йейтса
+    function shuffle(array) {
+        let arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function startGame() {
+        currentQuestions = shuffle(questionsDB).slice(0, 5); // Берем 5 случайных вопросов
+        currentIndex = 0;
+        score = 0;
+        streak = 0;
+
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const qData = currentQuestions[currentIndex];
+        document.getElementById('q-counter').innerText = `Вопрос: ${currentIndex + 1}/${currentQuestions.length}`;
+        document.getElementById('streak-counter').innerText = `🔥 Серия: ${streak}`;
+        document.getElementById('score-counter').innerText = `Очки: ${score}`;
+        document.getElementById('question-text').innerText = qData.q;
+
+        const optionsBox = document.getElementById('options-box');
+        optionsBox.innerHTML = '';
+
+        qData.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(idx, btn);
+            optionsBox.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex, btnElement) {
+        const qData = currentQuestions[currentIndex];
+        const buttons = document.querySelectorAll('#options-box button');
+        buttons.forEach(b => b.disabled = true);
+
+        if (selectedIndex === qData.answer) {
+            btnElement.classList.add('correct');
+            streak++;
+            score += 100 + (streak - 1) * 50; // Бонус за серию правильных ответов
+        } else {
+            btnElement.classList.add('wrong');
+            buttons[qData.answer].classList.add('correct');
+            streak = 0;
+        }
+
+        setTimeout(() => {
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                showQuestion();
+            } else {
+                endGame();
+            }
+        }, 1000);
+    }
+
+    function endGame() {
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = `Твой итоговый счёт: ${score} очков`;
+
+        let rank = "Новичок в IT 🐣";
+        if (score >= 700) rank = "Кибер-гений / Senior 💻🔥";
+        else if (score >= 400) rank = "Уверенный Middle 🚀";
+        else if (score >= 200) rank = "Продвинутый Junior ⚡";
+
+        document.getElementById('rank-title').innerText = `Ранг: ${rank}`;
+    }
+</script>
+
+</body>
+</html>
